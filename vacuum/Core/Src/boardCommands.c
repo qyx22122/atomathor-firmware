@@ -1,4 +1,6 @@
 #include "boardCommands.h"
+#include "analogFunctions.h"
+#include "ratatoskr.h"
 #include "main.h"
 #include "stm32g051xx.h"
 #include <stdint.h>
@@ -8,7 +10,7 @@
 #include <math.h>
 #include "stm32g0xx_hal.h"
 #include "supportingFunctions.h"
-#include "ratatoskr.h"
+
 
 #define MIN(a,b) (((a)<(b))?(a):(b))
 #define MAX(a,b) (((a)>(b))?(a):(b))
@@ -83,11 +85,7 @@ void USART_IRQ_Hnadler(void){
     USART1->ICR = -1; // Clear all interrupt flags, unsafe, but gets the job done
 }
 
-static uint32_t t1;
-static uint32_t t2;
-
 void processCommand(void){
-
 
     char *splitCmd[MAX_PARAMS] = {0};
     char msg[RX_BUFFER_SIZE] = {0};
@@ -95,7 +93,8 @@ void processCommand(void){
     uint16_t msgID;
     char addr[] = "V1";
 
-    t1 = HAL_GetTick();  //DEBUG
+    char test[RX_BUFFER_SIZE] = {0};
+    
 
     if(commandReceived){
         if(!parseMSG(rx_buff, rxcnt, addr, &msgID, msg)){
@@ -106,32 +105,22 @@ void processCommand(void){
         }
         int numOfParams = splitCommand(msg, MAX_PARAMS, splitCmd, RX_BUFFER_SIZE);
         if(numOfParams == -1){
-            // TODO: handle no command error
-            rxcnt = 0;
-            rxidx = 0;
-            commandReceived = 0;
+            txcnt =  snprintf(tx_buff, TX_BUFFER_SIZE, "E: No command found!");
+            transmitMessage();
             return;
         }
         for(int i = 0; i < command_count; i++){
             if(strcmp(splitCmd[0], commands[i].name) == 0){
                 commands[i].cmd(splitCmd, numOfParams, ret);
-                t2 = HAL_GetTick(); //DEBUG
-                char debug[TX_BUFFER_SIZE] = {0};  //DEBUG
-                sprintf(debug, "%s t=%d",ret, t2-t1);  //DEBUG
-                txcnt = composeMSG(tx_buff, TX_BUFFER_SIZE, msgID, debug);  //DEBUG
-                USART1->CR1 |= USART_CR1_TXEIE_TXFNFIE;  // Enable Tx interrupts
-                txidx = 0;
-                rxcnt = 0;
-                rxidx = 0;
-                commandReceived = 0;
+                txcnt = composeMSG(tx_buff, TX_BUFFER_SIZE, msgID, ret);
+                transmitMessage();
                 return;
             }
         }
 
         
-        rxcnt = 0;
-        rxidx = 0;
-        commandReceived = 0;
+    txcnt =  snprintf(tx_buff, TX_BUFFER_SIZE, "E: Invalide command!");
+    transmitMessage();
     }
 
 }
@@ -239,112 +228,50 @@ void checkPower(char *splitCmd[MAX_PARAMS], int countOfParams, char ret[TX_BUFFE
 }
 
 void readSensors(char *splitCmd[MAX_PARAMS], int countOfParams, char ret[TX_BUFFER_SIZE]){
-    HAL_StatusTypeDef status = 0;
-    uint16_t ADCmsmnt;
     float Vsns1, Vsns2, id1, id2;
 
-    // HAL_Delay(100);
-    // ADC1->CHSELR = 6 << ADC_CHSELR_SQ1_Pos; // Primary power is on ADC1
-    // status |= HAL_ADC_Start(&hadc1);
-    // status |= HAL_ADC_PollForConversion(&hadc1, 10);
-    // // ADCmsmnt = HAL_ADC_GetValue(&hadc1);
-    // ADCmsmnt = ADC1->DR;
-    // Vsns1 = ADCmsmnt*(2.5/(1<<16))*4;
+    float readings[4];
+    readPirani(readings);
 
-    // HAL_Delay(100);
-    // ADC1->CHSELR = 2 << ADC_CHSELR_SQ1_Pos; // Relay power is on ADC0
-    // status |= HAL_ADC_Start(&hadc1);
-    // status |= HAL_ADC_PollForConversion(&hadc1, 10);
-    // // ADCmsmnt = HAL_ADC_GetValue(&hadc1);
-    // ADCmsmnt = ADC1->DR;
-    // Vsns2 = ADCmsmnt*(2.5/(1<<16))*4;
+    Vsns1 = readings[0];
+    Vsns2 = readings[1];
+    id1 = readings[2];
+    id2 = readings[3];
 
-    // HAL_Delay(100);
-    // ADC1->CHSELR = 7 << ADC_CHSELR_SQ1_Pos; // Relay power is on ADC0
-    // status |= HAL_ADC_Start(&hadc1);
-    // status |= HAL_ADC_PollForConversion(&hadc1, 10);
-    // // ADCmsmnt = HAL_ADC_GetValue(&hadc1);
-    // ADCmsmnt = ADC1->DR;
-    // id1 = ADCmsmnt*(2.5/(1<<16));
-
-    // HAL_Delay(100);
-    // ADC1->CHSELR = 3 << ADC_CHSELR_SQ1_Pos; // Relay power is on ADC0
-    // status |= HAL_ADC_Start(&hadc1);
-    // status |= HAL_ADC_PollForConversion(&hadc1, 10);
-    // // ADCmsmnt = HAL_ADC_GetValue(&hadc1);
-    // ADCmsmnt = ADC1->DR;
-    // id2 = ADCmsmnt*(2.5/(1<<16));
-    uint16_t readings[4];
-    uint8_t chIdx[] = {6,2,7,3};
-    for(int i = 0; i < 4; i++){
-        readings[i] = ADC_VAL[chIdx[i]];
-    }
-
-
-    Vsns1 = readings[0]*(2.5/(1<<16))*4;
-    Vsns2 = readings[1]*(2.5/(1<<16))*4;
-    id1 = readings[2]*(2.5/(1<<16));
-        id1 = (id1*11-3.3)/(3.3-id1);   // sensed ID resistance in kOhm
-    id2 = readings[3]*(2.5/(1<<16));
-        id2 = (id2*11-3.3)/(3.3-id2);   // sensed ID resistance in kOhm
-
-    // This error handling if iffy at best
-    if (status){
-        snprintf(ret, TX_BUFFER_SIZE, "Reading ADC failed with error 0x%x", status);
-    }
-    else{
-        // txcnt = snprintf(tx_buff, TX_BUFFER_SIZE,  "id1 = %i.%0*i, V, V1 = %i.%0*i V, id2 = %i.%0*i, V2 = %i.%0*i V", 
-        //                                             (int)id1, 2, (int)getDecimals(id1, 2),
-        //                                             (int)Vsns1, 2, (int)getDecimals(Vsns1, 2),
-        //                                             (int)id2, 2, (int)getDecimals(id2, 2),
-        //                                             (int)Vsns2, 2, (int)getDecimals(Vsns2, 2));
-        snprintf(ret, TX_BUFFER_SIZE,  "id1=%i.%0*i;V1=%i.%0*i;id2=%i.%0*i;V2=%i.%0*i", 
-                                                    (int)id1, 2, (int)getDecimals(id1, 2),
-                                                    (int)Vsns1, 2, (int)getDecimals(Vsns1, 2),
-                                                    (int)id2, 2, (int)getDecimals(id2, 2),
-                                                    (int)Vsns2, 2, (int)getDecimals(Vsns2, 2));
-    }
+    txcnt = snprintf(tx_buff, TX_BUFFER_SIZE,  "id1 = %i.%0*ik, V1 = %i.%0*i V, id2 = %i.%0*ik, V2 = %i.%0*i V\n", 
+                (int)id1, 2, (int)getDecimals(id1, 2),
+                (int)Vsns1, 2, (int)getDecimals(Vsns1, 2),
+                (int)id2, 2, (int)getDecimals(id2, 2),
+                (int)Vsns2, 2, (int)getDecimals(Vsns2, 2));
+    
+    transmitMessage();
 }
 
-// Not needed
-// void readSensorsRaw(char *splitCmd[MAX_PARAMS], int countOfParams, char ret[TX_BUFFER_SIZE]){
-//     HAL_StatusTypeDef status = 0;
-//     uint16_t ADCmsmnt;
-//     float Vsns1, Vsns2, id1, id2;
+int readPirani(float readings[4]){
+    readings[0] = getVoltage(2)*4;  // Vsns1
+    readings[1] = getVoltage(4)*4;  // Vsns2
+    readings[2] = readResistance(getVoltage(3));    // id1 in kOhm
+    readings[3] = readResistance(getVoltage(5));    // id2 in kOhm
+    return 0;
+}
 
-//     uint16_t readings[4];
-//     readPirani(readings);
-//     // No error handling...
+float readResistance(float voltage){
+    const float Vp = 3.3f;  // pullup voltage
+    const float Rr = 10.f; // reference resisstor in kOhm
+    const float Rp = 1.f;  // protection resistor in kOhm
+    float resistance;
 
+    resistance = Rr*voltage / (Vp-voltage) - Rp;
+    return resistance;
+}
 
-//     snprintf(ret, TX_BUFFER_SIZE,  "%i;%i;%i;%i", 
-//                                                 readings[0],
-//                                                 readings[1],
-//                                                 readings[2],
-//                                                 readings[3]);
-
-
-// }
-
-// int readPirani(uint16_t readings[4]){
-//     HAL_StatusTypeDef status = 0;
-//     uint16_t ADCmsmnt;
-//     uint8_t chIdx[] = {6,2,7,3};    // Vsns1, Vsns2, id1, id2
-
-//     for (int i=0; i<4; i++){
-//         ADC1->CHSELR = chIdx[i] << ADC_CHSELR_SQ1_Pos;
-//         status |= HAL_ADC_Start(&hadc1);
-//         status |= HAL_ADC_PollForConversion(&hadc1, 10);
-//         // ADCmsmnt = HAL_ADC_GetValue(&hadc1);
-//         ADCmsmnt = ADC1->DR;
-//         readings[i] = ADCmsmnt;
-//     }
-
-//     return status;
-// }
-
-void HAL_ADC_ConvCpltCallback(ADC_HandleTypeDef *hadc)
-{
-  // Callback for ADC DMA circular mode
-  // Nothing needs to be done
+void transmitMessage(void){
+    // The user is expected to fill the tx_buff and set the number of Tx characters before calling this function.
+    // Example:
+    //      txcnt = snprintf(tx_buff, TX_BUFFER_SIZE, "Hello World!);
+    txidx = 0;
+    rxcnt = 0;
+    rxidx = 0;
+    commandReceived = 0;
+    USART1->CR1 |= USART_CR1_TXEIE_TXFNFIE;  // Enable Tx interrupts; must be done after setting  indexes, otherwise buggy operation ensues.
 }

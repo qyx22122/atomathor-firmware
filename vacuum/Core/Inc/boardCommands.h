@@ -19,6 +19,8 @@ void checkPower(char *splitCmd[MAX_PARAMS], int countOfParams, char ret[TX_BUFFE
 void readSensors(char *splitCmd[MAX_PARAMS], int countOfParams, char ret[TX_BUFFER_SIZE]);
 //void readSensorsRaw(char *splitCmd[MAX_PARAMS], int countOfParams, char ret[TX_BUFFER_SIZE]); not needed
 
-int readPirani(uint16_t readings[4]);
+int readPirani(float readings[4]);
+float readResistance(float voltage);
+void transmitMessage(void);
 
 #endif

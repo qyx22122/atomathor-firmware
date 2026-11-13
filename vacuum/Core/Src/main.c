@@ -23,6 +23,7 @@
 /* USER CODE BEGIN Includes */
 #include "eeprom.h"
 #include "boardCommands.h"
+#include "analogFunctions.h"
 #include <stdint.h>
 #include <string.h>
 #include "stm32g0xx_hal_uart.h"
@@ -131,50 +132,13 @@ int main(void)
   struct eeprom memory = {&hi2c1, 0xA0, 2, 32};
 
   // ADC setup
-    // Perform self calibration; should be done at startup and after significant temperature shange (eg. 10 °C)
-    HAL_ADCEx_Calibration_Start(&hadc1);
-    VREFBUF->CCR = 0x32;  // Experimentally determined calibration setting to ensure VrefBuf se to 2.5V is actually at 2.5V. Should be stored in EEPROM.
-
-    // Configuration variable, will likely be removed later on
-    ADC_ChannelConfTypeDef ADCcfg = {0};
-    ADCcfg.Rank = ADC_REGULAR_RANK_1;
-    ADCcfg.SamplingTime = ADC_SAMPLETIME_1CYCLE_5;
-    ADCcfg.Channel = ADC_CHANNEL_10;
-  
-    // Set ADC sample time
-    ADC1->SMPR =
-        (ADC_SAMPLETIME_1CYCLE_5 << ADC_SMPR_SMP1_Pos) |    // SMP1 set sampling time, will be used for all cahnnels
-        (ADC_SAMPLETIME_160CYCLES_5 << ADC_SMPR_SMP2_Pos) | // Excpet for those using a longer sampling time, listed in next line
-        (1U << ADC_SMPR_SMPSEL12_Pos);                      // Required at least for internal temperature sensor
-    ADC1->CFGR1 |= ADC_CFGR1_CONT
-                | ADC_CFGR1_DMAEN
-                | ADC_CFGR1_DMACFG; // CONT=1 Continuous conversion mode, DMAEN=1 enable DMA, DMACFG=1 circute mode 
-
-  
-    // Internal temperature sensor calibration parameters
-    #define TS_CAL1_TEMP    30.0f      // °C
-    #define TS_CAL2_TEMP    130.0f     // °C
-    #define TS_CAL1_ADDR    ((uint16_t *)0x1FFF75A8)
-    #define TS_CAL2_ADDR    ((uint16_t *)0x1FFF75CA)
-    #define VREFINT_CAL_ADDR    ((uint16_t *)0x1FFF75AA)
-    const float VrefCal = *VREFINT_CAL_ADDR *(3./(1<<12));  // Factory calibration of internal Vref [V]. Not really sure if it is helpful for anything.
-
-    // Variables used in validation
-    volatile uint16_t ADCmsmnt;
-    float temperature, Vsns, Vref, Vpwr;
+  setupADCs();
 
     // Enable interrupt based communication for RS485 (UART)
     // Enable auto baud rate; USARTn_RQR_ABBRQ must be set. It fires only once until "USARTn->ISR ABRF" flag is cleared, done by writing "USART1->RQR = USART_RQR_ABRRQ"
     // USART1->CR2 |= (1 << USART_CR2_ABREN_Pos) | (0x03 << USART_CR2_ABRMODE_Pos);  // Enable Auto Baud Rate and set it to mode 3 (detect 0x55, 'D')
     USART1->CR1 |= USART_CR1_RXNEIE_RXFNEIE;  // Enable Rx interrupts
-    
 
-
-  /* USER CODE END 2 */
-
-  /* Infinite loop */
-  /* USER CODE BEGIN WHILE */
-  HAL_ADC_Start_DMA(&hadc1, (uint32_t *)ADC_VAL, 8);
   
   while (1)
   {
