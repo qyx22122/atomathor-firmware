@@ -17,7 +17,8 @@ uint32_t Ton5 = 0;
 uint32_t Ton6 = 0;
 uint32_t Ton7 = 0;
 uint32_t Ton8 = 0;
-
+uint32_t OnTimes[8] = {0};
+uint16_t end_values[8] = {0};
 
 int main(void)
 {

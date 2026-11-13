@@ -3,6 +3,7 @@
 
 #define PSU
 #define ADDR "P1"
+#define HAS_DAC
 
 #include "adc.h"
 //#include "crc.h" TODO
