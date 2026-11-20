@@ -144,7 +144,11 @@ void processCommand(void){
 }
 
 void help(char *splitCmd[MAX_PARAMS], int countOfParams, char ret[TX_BUFFER_SIZE]){
-    const char *help_msg = "Valid commands: help, ping, readAdc, pwr, sns, snsRaw";
+    char help_msg[TX_BUFFER_SIZE] = "Valid commands:";
+    for(int i = 0; i < command_count; i++){
+        strcat(help_msg, " ");
+        strcat(help_msg, commands[i].name);
+    }
     snprintf(ret, TX_BUFFER_SIZE, help_msg);
     return;
 }
@@ -215,7 +219,9 @@ void checkPower(char *splitCmd[MAX_PARAMS], int countOfParams, char ret[TX_BUFFE
     Vsns1 = getVoltage(0) *11;
     Vsns2 = getVoltage(1) *11;
     
-    snprintf(ret, TX_BUFFER_SIZE, "V1 = %i.%0*i V, V2 = %i.%0*i V\n", (int)Vsns1, decimals, (int)getDecimals(Vsns1, decimals), (int)Vsns2, decimals, (int)getDecimals(Vsns2, decimals));
+    snprintf(ret, TX_BUFFER_SIZE, "V1 = %i.%0*i V, V2 = %i.%0*i V",
+                (int)Vsns1, decimals, (int)getDecimals(Vsns1, decimals),
+                (int)Vsns2, decimals, (int)getDecimals(Vsns2, decimals));
 }
 
 void readSensors(char *splitCmd[MAX_PARAMS], int countOfParams, char ret[TX_BUFFER_SIZE]){
@@ -230,11 +236,12 @@ void readSensors(char *splitCmd[MAX_PARAMS], int countOfParams, char ret[TX_BUFF
     id1 = readings[2];
     id2 = readings[3];
 
-    snprintf(ret, TX_BUFFER_SIZE,  "id1 = %i.%0*ik, V1 = %i.%0*i V, id2 = %i.%0*ik, V2 = %i.%0*i V", 
+    snprintf(ret, TX_BUFFER_SIZE,  "id1 = %i.%0*ik, V1 = %i.%0*iV, id2 = %i.%0*ik, V2 = %i.%0*iV", 
                 (int)id1, decimals, (int)getDecimals(id1, decimals),
                 (int)Vsns1, decimals, (int)getDecimals(Vsns1, decimals),
                 (int)id2, decimals, (int)getDecimals(id2, decimals),
-                (int)Vsns2, decimals, (int)getDecimals(Vsns2, decimals));
+                (int)Vsns2, decimals, (int)getDecimals(Vsns2, decimals)); //TODO why doesn't this work if I add two characters. myb it's the Python
+
 }
 
 void readSensorsRaw(char *splitCmd[MAX_PARAMS], int countOfParams, char ret[TX_BUFFER_SIZE]){
@@ -318,7 +325,7 @@ void set_psu(char *splitCmd[MAX_PARAMS], int countOfParams, char ret[TX_BUFFER_S
     if (status){
         snprintf(ret, TX_BUFFER_SIZE, "Setting DAC returned an error (0x%x)", status);
     } else {
-        snprintf(ret, TX_BUFFER_SIZE, "DAC channal %c set to %ldPSU set to %c = %i.%0*i %c", selector, dacValue, selector, (int)value, decimals, (int)getDecimals(value, decimals), unit);
+        snprintf(ret, TX_BUFFER_SIZE, "DAC channal %c set to %ld PSU set to %c = %i.%0*i %c", selector, dacValue, selector, (int)value, decimals, (int)getDecimals(value, decimals), unit);
     }
 }
 
@@ -357,23 +364,12 @@ void set_solenoid(char *splitCmd[MAX_PARAMS], int countOfParams, char ret[TX_BUF
         return;
     }
 
-    if(selector == 1){
-        TIM1->CCR1 = value;
-    } else if(selector == 2){
-        TIM1->CCR2 = value;
-    } else if(selector == 3){
-        TIM1->CCR3 = value;
-    } else if(selector == 4){
-        TIM1->CCR4 = value;
-    } else if(selector == 5){
-        TIM2->CCR1 = value;
-    }else if(selector == 6){
-        TIM2->CCR2 = value;
-    }else if(selector == 7){
-        TIM2->CCR3 = value;
-    }else if(selector == 8){
-        TIM2->CCR4 = value;
-    } else {
+    for(int i = 0; i < 8; i++){
+        if(selector == i+1){
+            *TIMs[i] = value;
+        }
+    }
+    if(selector < 1 || selector > 8){
         snprintf(ret, TX_BUFFER_SIZE, "E: Invalid parameter 1 (must [1,8], got %d)", selector);
         return;
     }
@@ -381,41 +377,27 @@ void set_solenoid(char *splitCmd[MAX_PARAMS], int countOfParams, char ret[TX_BUF
 }
 
 void open_solenoid(char *splitCmd[MAX_PARAMS], int countOfParams, char ret[TX_BUFFER_SIZE]){
-    if(countOfParams != 1){
-        snprintf(ret, TX_BUFFER_SIZE, "E: Incorrect number of parameters (required 1, got %d)", countOfParams);
+    if(countOfParams != 2){
+        snprintf(ret, TX_BUFFER_SIZE, "E: Incorrect number of parameters (required 2, got %d)", countOfParams);
         return;
     }
-    
+    //TODO: errors bitte end_value_procentage
     uint16_t selector = atoi(splitCmd[1]);
+
+    float end_value_procentage = atoi(splitCmd[2])/100.0;
+
+    uint16_t end_value = end_value_procentage * 0xffff;
 
     uint32_t t = 500;
 
-    // TODO: must be tested
-    if(selector == 1){
-        TIM1->CCR1 = 0xffff;
-        Ton1 = HAL_GetTick() + t;
-    } else if(selector == 2){
-        TIM1->CCR2 = 0xffff;
-        Ton2 = HAL_GetTick() + t;
-    } else if(selector == 3){
-        TIM1->CCR3 = 0xffff;
-        Ton3 = HAL_GetTick() + t;
-    } else if(selector == 4){
-        TIM1->CCR4 = 0xffff;
-        Ton4 = HAL_GetTick() + t;
-    } else if(selector == 5){
-        TIM2->CCR1 = 0xffff;
-        Ton5 = HAL_GetTick() + t;
-    }else if(selector == 6){
-        TIM2->CCR2 = 0xffff;
-        Ton6 = HAL_GetTick() + t;
-    }else if(selector == 7){
-        TIM2->CCR3 = 0xffff;
-        Ton7 = HAL_GetTick() + t;
-    }else if(selector == 8){
-        TIM2->CCR4 = 0xffff;
-        Ton8 = HAL_GetTick() + t;
-    } else {
+    for(int i = 0; i < 8; i++){
+        if(selector == i+1){
+            *TIMs[i] = 0xffff;
+            OnTimes[i] = HAL_GetTick() + t;
+            end_values[i] = end_value;
+        }
+    }
+    if(selector < 1 || selector > 8){
         snprintf(ret, TX_BUFFER_SIZE, "E: Invalid parameter 1 (must [1,8], got %d)", selector);
         return;
     }
@@ -429,32 +411,13 @@ void close_solenoid(char *splitCmd[MAX_PARAMS], int countOfParams, char ret[TX_B
     
     uint16_t selector = atoi(splitCmd[1]);
 
-    // TODO: must be tested
-    if(selector == 1){
-        TIM1->CCR1 = 0;
-        Ton1 = 0;
-    } else if(selector == 2){
-        TIM1->CCR2 = 0;
-        Ton2 = 0;
-    } else if(selector == 3){
-        TIM1->CCR3 = 0;
-        Ton3 = 0;
-    } else if(selector == 4){
-        TIM1->CCR4 = 0;
-        Ton4 = 0;
-    } else if(selector == 5){
-        TIM2->CCR1 = 0;
-        Ton5 = 0;
-    }else if(selector == 6){
-        TIM2->CCR2 = 0;
-        Ton6 = 0;
-    }else if(selector == 7){
-        TIM2->CCR3 = 0;
-        Ton7 = 0;
-    }else if(selector == 8){
-        TIM2->CCR4 = 0;
-        Ton8 = 0;
-    } else {
+    for(int i = 0; i < 8; i++){
+        if(selector == i+1){
+            *TIMs[i] = 0x0;
+            OnTimes[i] = 0;
+        }
+    }
+    if(selector < 1 || selector > 8){
         snprintf(ret, TX_BUFFER_SIZE, "E: Invalid parameter 1 (must [1,8], got %d)", selector);
         return;
     }

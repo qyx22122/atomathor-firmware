@@ -7,18 +7,9 @@
 #include <string.h>
 
 
-uint16_t ADC_VAL[8];
-
-uint32_t Ton1 = 0;
-uint32_t Ton2 = 0;
-uint32_t Ton3 = 0;
-uint32_t Ton4 = 0;
-uint32_t Ton5 = 0;
-uint32_t Ton6 = 0;
-uint32_t Ton7 = 0;
-uint32_t Ton8 = 0;
 uint32_t OnTimes[8] = {0};
 uint16_t end_values[8] = {0};
+volatile uint32_t* TIMs[8] = {&TIM1->CCR1, &TIM1->CCR2, &TIM1->CCR3, &TIM1->CCR4, &TIM2->CCR1, &TIM2->CCR2, &TIM2->CCR3, &TIM2->CCR4};
 
 int main(void)
 {
@@ -36,10 +27,10 @@ int main(void)
   // ADC setup
   setupADCs();
 
-    // Enable interrupt based communication for RS485 (UART)
-    // Enable auto baud rate; USARTn_RQR_ABBRQ must be set. It fires only once until "USARTn->ISR ABRF" flag is cleared, done by writing "USART1->RQR = USART_RQR_ABRRQ"
-    // USART1->CR2 |= (1 << USART_CR2_ABREN_Pos) | (0x03 << USART_CR2_ABRMODE_Pos);  // Enable Auto Baud Rate and set it to mode 3 (detect 0x55, 'D')
-    USART1->CR1 |= USART_CR1_RXNEIE_RXFNEIE;  // Enable Rx interrupts
+  // Enable interrupt based communication for RS485 (UART)
+  // Enable auto baud rate; USARTn_RQR_ABBRQ must be set. It fires only once until "USARTn->ISR ABRF" flag is cleared, done by writing "USART1->RQR = USART_RQR_ABRRQ"
+  // USART1->CR2 |= (1 << USART_CR2_ABREN_Pos) | (0x03 << USART_CR2_ABRMODE_Pos);  // Enable Auto Baud Rate and set it to mode 3 (detect 0x55, 'D')
+  USART1->CR1 |= USART_CR1_RXNEIE_RXFNEIE;  // Enable Rx interrupts
 
   
   while (1)
@@ -99,39 +90,12 @@ int main(void)
     processCommand();
 
     uint32_t t = HAL_GetTick();
-    uint16_t end_value = 0x6000;
-
-    if(Ton1 && Ton1 - t <= 0){
-      Ton1 = 0;
-      TIM1->CCR1 = end_value;
-    }
-    if(Ton2 && Ton2 - t <= 0){
-      Ton2 = 0;
-      TIM1->CCR2 = end_value;
-    }
-    if(Ton3 && Ton3 - t <= 0){
-      Ton3 = 0;
-      TIM1->CCR3 = end_value;
-    }
-    if(Ton4 && Ton4 - t <= 0){
-      Ton4 = 0;
-      TIM1->CCR4 = end_value;
-    }
-    if(Ton5 && Ton5 - t <= 0){
-      Ton5 = 0;
-      TIM2->CCR1 = end_value;
-    }
-    if(Ton6 && Ton6 - t <= 0){
-      Ton6 = 0;
-      TIM2->CCR2 = end_value;
-    }
-    if(Ton7 && Ton7 - t <= 0){
-      Ton7 = 0;
-      TIM2->CCR3 = end_value;
-    }
-    if(Ton8 && Ton8 - t <= 0){
-      Ton8 = 0;
-      TIM2->CCR4 = end_value;
+    
+    for(int i = 0; i < 8; i++){
+      if(OnTimes[i] && OnTimes[i] - t <= 0){
+        OnTimes[i] = 0;
+        *TIMs[i] = end_values[i];
+      }
     }
 }
 }

@@ -1,7 +1,7 @@
 #include "board.h"
 #include "main.h"
 #include "adc.h"
-//#include "crc.h" TODO
+#include "crc.h"
 #include "i2c.h"
 #include "lptim.h"
 #include "tim.h"
@@ -15,7 +15,7 @@ void board_init(){
   SystemClock_Config();
 
   MX_GPIO_Init();
-  //MX_CRC_Init(); TODO
+  MX_CRC_Init();
   MX_ADC1_Init();
   MX_I2C1_Init();
   MX_USART1_UART_Init();

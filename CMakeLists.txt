@@ -31,25 +31,6 @@ add_subdirectory(
     "${CMAKE_CURRENT_BINARY_DIR}/stm32cubemx"
 )
 
-# Using the right linker script
-#set(BOARD_LINKER_SCRIPT "${BOARD_DIR}/STM32G051xx_FLASH.ld")
-#set(BAD_LINKER_SCRIPT "${CMAKE_SOURCE_DIR}/STM32G051xx_FLASH.ld")
-#
-#get_target_property(_link_options "${PROJECT_NAME}" LINK_OPTIONS)
-#if(_link_options)
-#    list(REMOVE_ITEM _link_options
-#        "-T"
-#        "${BAD_LINKER_SCRIPT}"
-#        "-T${BAD_LINKER_SCRIPT}"
-#    )
-#    set_property(TARGET "${PROJECT_NAME}"
-#        PROPERTY LINK_OPTIONS "${_link_options}")
-#endif()
-#
-#target_link_options("${PROJECT_NAME}" PRIVATE
-#    "-T${BOARD_LINKER_SCRIPT}"
-#)
-
 # Shared application sources. List them explicitly rather than globbing Src/.
 target_sources(${CMAKE_PROJECT_NAME} PRIVATE
     "${CMAKE_CURRENT_LIST_DIR}/Src/common_main.c"
@@ -70,4 +51,11 @@ target_include_directories(${CMAKE_PROJECT_NAME} PRIVATE
 
 target_link_libraries(${CMAKE_PROJECT_NAME}
     stm32cubemx
+)
+
+add_custom_target(flash
+    COMMAND arm-none-eabi-objcopy -O binary   ${CMAKE_CURRENT_BINARY_DIR}/${CMAKE_PROJECT_NAME}.elf   ${CMAKE_CURRENT_BINARY_DIR}/${CMAKE_PROJECT_NAME}.bin
+	COMMAND st-flash write ${CMAKE_CURRENT_BINARY_DIR}/${CMAKE_PROJECT_NAME}.bin 0x08000000
+    DEPENDS ${CMAKE_PROJECT_NAME}
+    VERBATIM
 )
