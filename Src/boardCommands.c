@@ -41,13 +41,14 @@ static const Command commands[] = {
     #ifdef PSU
     { setDac, "setDac"},
     { readAdc, "readAdc"},
-    { set_psu, "set"},
-    { enable_psu, "enable"},
+    { setPsu, "set"},
+    { enablePsu, "enable"},
     #endif
     #ifdef SOLENOID
-    { set_solenoid, "set"},
-    { open_solenoid, "open"},
-    { close_solenoid, "close"},
+    { setSolenoid, "set"},
+    { openSolenoid, "open"},
+    { closeSolenoid, "close"},
+    { isOpenSolenoid, "isOpen"},
     #endif
     #ifdef VACUUM
     { readAdc, "readAdc"},
@@ -123,7 +124,7 @@ void processCommand(void){
         }
         int numOfParams = splitCommand(msg, MAX_PARAMS, splitCmd, RX_BUFFER_SIZE);
         if(numOfParams == -1){
-            txcnt =  composeMSG(tx_buff, TX_BUFFER_SIZE, msgID, "E: No command!");
+            txcnt =  composeMSG(tx_buff, TX_BUFFER_SIZE, msgID, "ERROR: No command!");
             transmitMessage();
             return;
         }
@@ -137,7 +138,7 @@ void processCommand(void){
         }
 
         
-    txcnt =  composeMSG(tx_buff, TX_BUFFER_SIZE, msgID, "E: Invalid command!");
+    txcnt =  composeMSG(tx_buff, TX_BUFFER_SIZE, msgID, "ERROR: Invalid command!");
     transmitMessage();
     }
 
@@ -157,12 +158,12 @@ void readAdc(char *splitCmd[MAX_PARAMS], int countOfParams, char ret[TX_BUFFER_S
     const int decimals = 3;
 
     if(countOfParams != 1){
-        snprintf(ret, TX_BUFFER_SIZE, "E: Incorrect number of parameters (required 1, got %d)", countOfParams);
+        snprintf(ret, TX_BUFFER_SIZE, "ERROR: Incorrect number of parameters (required 1, got %d)", countOfParams);
         return;
     }
     
     if(strlen(splitCmd[1]) != 1){
-        snprintf(ret, TX_BUFFER_SIZE, "E: Parameter 1 must only be one character (required 1, got %d)", strlen(splitCmd[1]));
+        snprintf(ret, TX_BUFFER_SIZE, "ERROR: Parameter 1 must only be one character (required 1, got %d)", strlen(splitCmd[1]));
         return;
     }
 
@@ -179,7 +180,7 @@ void readAdc(char *splitCmd[MAX_PARAMS], int countOfParams, char ret[TX_BUFFER_S
         snprintf(ret, TX_BUFFER_SIZE, "T = %i.%0*i C\n", (int)temperature, decimals, (int)getDecimals(temperature, decimals));
     }
     else{
-        snprintf(ret, TX_BUFFER_SIZE, "Chennel should be '0'-'7' or 'T' (is '%c')\n", channel);
+        snprintf(ret, TX_BUFFER_SIZE, "ERROR: Chennel should be '0'-'7' or 'T' (is '%c')\n", channel);
     }
     
 }
@@ -188,14 +189,14 @@ void readAdc(char *splitCmd[MAX_PARAMS], int countOfParams, char ret[TX_BUFFER_S
 void setDac(char *splitCmd[MAX_PARAMS], int countOfParams, char ret[TX_BUFFER_SIZE]){
 
     if(countOfParams != 1){
-        snprintf(ret, TX_BUFFER_SIZE, "E: Incorrect number of parameters (required 1, got %d)", countOfParams);
+        snprintf(ret, TX_BUFFER_SIZE, "ERROR: Incorrect number of parameters (required 1, got %d)", countOfParams);
         return;
     }
     int num = atoi(splitCmd[1]);
     
     // Sanity check for valid range
     if ((num<0) || (num>=(1<<12))){
-        snprintf(ret, TX_BUFFER_SIZE, "Parameter 1 out of range, must be [0,4095] (is %i)", num);
+        snprintf(ret, TX_BUFFER_SIZE, "ERROR: Parameter 1 out of range, must be [0,4095] (is %i)", num);
     }
     else {
         HAL_StatusTypeDef status;
@@ -203,7 +204,7 @@ void setDac(char *splitCmd[MAX_PARAMS], int countOfParams, char ret[TX_BUFFER_SI
         status |= HAL_DAC_SetValue(&hdac1, DAC_CHANNEL_2, DAC_ALIGN_12B_R, num);
         // This error handling if iffy at best
         if (status){
-            snprintf(ret, TX_BUFFER_SIZE, "Setting DAC returned an error (0x%x)", status);
+            snprintf(ret, TX_BUFFER_SIZE, "ERROR: Setting DAC returned an error (0x%x)", status);
         }
         else{
             snprintf(ret, TX_BUFFER_SIZE, "DACs set to %i", num);
@@ -263,35 +264,17 @@ void readSensorsRaw(char *splitCmd[MAX_PARAMS], int countOfParams, char ret[TX_B
                 (int)Vsns2, decimals, (int)getDecimals(Vsns2, decimals));
 }
 
-int readPirani(float readings[4]){
-    readings[0] = getVoltage(2)*4;  // Vsns1
-    readings[1] = getVoltage(4)*4;  // Vsns2
-    readings[2] = readResistance(getVoltage(3));    // id1 in kOhm
-    readings[3] = readResistance(getVoltage(5));    // id2 in kOhm
-    return 0;
-}
-
-float readResistance(float voltage){
-    const float Vp = 3.3f;  // pullup voltage
-    const float Rr = 10.f; // reference resisstor in kOhm
-    const float Rp = 1.f;  // protection resistor in kOhm
-    float resistance;
-
-    resistance = Rr*voltage / (Vp-voltage) - Rp;
-    return resistance;
-}
-
 
 // PSU
 #ifdef HAS_DAC
-void set_psu(char *splitCmd[MAX_PARAMS], int countOfParams, char ret[TX_BUFFER_SIZE]){
+void setPsu(char *splitCmd[MAX_PARAMS], int countOfParams, char ret[TX_BUFFER_SIZE]){
     const int decimals = 3;
     if(countOfParams != 2){
-        snprintf(ret, TX_BUFFER_SIZE, "E: Incorrect number of parameters (required 2, got %d)", countOfParams);
+        snprintf(ret, TX_BUFFER_SIZE, "ERROR: Incorrect number of parameters (required 2, got %d)", countOfParams);
         return;
     }
     if(strlen(splitCmd[1]) != 1){
-        snprintf(ret, TX_BUFFER_SIZE, "E: Parameter 1 must only be one character (required 1, got %d)", strlen(splitCmd[1]));
+        snprintf(ret, TX_BUFFER_SIZE, "ERROR: Parameter 1 must only be one character (required 1, got %d)", strlen(splitCmd[1]));
         return;
     }
 
@@ -304,6 +287,7 @@ void set_psu(char *splitCmd[MAX_PARAMS], int countOfParams, char ret[TX_BUFFER_S
     // TODO: must be tested
     if(selector == 'U'){
         dacValue = value*4095/12; // Converts 0-12 -> 0-4095
+        dacValue *= 0.895; // Corection factor
         channel = DAC_CHANNEL_1;
         unit = 'V';
     } else if(selector == 'I'){
@@ -311,27 +295,27 @@ void set_psu(char *splitCmd[MAX_PARAMS], int countOfParams, char ret[TX_BUFFER_S
         channel = DAC_CHANNEL_2;
         unit = 'A';
     } else {
-        snprintf(ret, TX_BUFFER_SIZE, "E: Invalid parameter 1 (must be U or I, got %c)", splitCmd[1][0]);
+        snprintf(ret, TX_BUFFER_SIZE, "ERROR: Invalid parameter 1 (must be U or I, got %c)", splitCmd[1][0]);
         return;
     }
 
     if ((dacValue<0) || (dacValue>=(1<<12))){
-        snprintf(ret, TX_BUFFER_SIZE, "Parameter 2 out of range, must be [0,%d] (is %i.%0*i)", (selector == 'U')? 12 : 166, (int)value, decimals, (int)getDecimals(value, decimals));
+        snprintf(ret, TX_BUFFER_SIZE, "ERROR: Parameter 2 out of range, must be [0,%d] (is %i.%0*i)", (selector == 'U')? 12 : 166, (int)value, decimals, (int)getDecimals(value, decimals));
         return;
     }
 
     status = HAL_DAC_SetValue(&hdac1, channel, DAC_ALIGN_12B_R, dacValue);
 
     if (status){
-        snprintf(ret, TX_BUFFER_SIZE, "Setting DAC returned an error (0x%x)", status);
+        snprintf(ret, TX_BUFFER_SIZE, "ERROR: Setting DAC returned an error (0x%x)", status);
     } else {
         snprintf(ret, TX_BUFFER_SIZE, "DAC channal %c set to %ld PSU set to %c = %i.%0*i %c", selector, dacValue, selector, (int)value, decimals, (int)getDecimals(value, decimals), unit);
     }
 }
 
-void enable_psu(char *splitCmd[MAX_PARAMS], int countOfParams, char ret[TX_BUFFER_SIZE]){
+void enablePsu(char *splitCmd[MAX_PARAMS], int countOfParams, char ret[TX_BUFFER_SIZE]){
    if(countOfParams != 1){
-        snprintf(ret, TX_BUFFER_SIZE, "E: Incorrect number of parameters (required 1, got %d)", countOfParams);
+        snprintf(ret, TX_BUFFER_SIZE, "ERROR: Incorrect number of parameters (required 1, got %d)", countOfParams);
 
         return;
     }
@@ -343,16 +327,16 @@ void enable_psu(char *splitCmd[MAX_PARAMS], int countOfParams, char ret[TX_BUFFE
         LL_GPIO_SetOutputPin(OUT_EN_GPIO_Port, OUT_EN_Pin);
         snprintf(ret, TX_BUFFER_SIZE, "Output disabled");
     } else{
-        snprintf(ret, TX_BUFFER_SIZE, "Parameter should be true or false (got %s)", splitCmd[1]);
+        snprintf(ret, TX_BUFFER_SIZE, "ERROR: Parameter should be true or false (got %s)", splitCmd[1]);
     }
 
 }
 #endif
 
 // SOLENOID
-void set_solenoid(char *splitCmd[MAX_PARAMS], int countOfParams, char ret[TX_BUFFER_SIZE]){
+void setSolenoid(char *splitCmd[MAX_PARAMS], int countOfParams, char ret[TX_BUFFER_SIZE]){
     if(countOfParams != 2){
-        snprintf(ret, TX_BUFFER_SIZE, "E: Incorrect number of parameters (required 2, got %d)", countOfParams);
+        snprintf(ret, TX_BUFFER_SIZE, "ERROR: Incorrect number of parameters (required 2, got %d)", countOfParams);
         return;
     }
     
@@ -360,7 +344,7 @@ void set_solenoid(char *splitCmd[MAX_PARAMS], int countOfParams, char ret[TX_BUF
     uint16_t value = atoi(splitCmd[2]);
 
     if ((value<0) || (value>=0xffff)){
-        snprintf(ret, TX_BUFFER_SIZE, "Parameter 2 out of range, must be [0,65535] (is %d)", value);
+        snprintf(ret, TX_BUFFER_SIZE, "ERROR: Parameter 2 out of range, must be [0,65535] (is %d)", value);
         return;
     }
 
@@ -370,15 +354,15 @@ void set_solenoid(char *splitCmd[MAX_PARAMS], int countOfParams, char ret[TX_BUF
         }
     }
     if(selector < 1 || selector > 8){
-        snprintf(ret, TX_BUFFER_SIZE, "E: Invalid parameter 1 (must [1,8], got %d)", selector);
+        snprintf(ret, TX_BUFFER_SIZE, "ERROR: Invalid parameter 1 (must [1,8], got %d)", selector);
         return;
     }
     snprintf(ret, TX_BUFFER_SIZE, "Set channle %d to %d", selector, value);
 }
 
-void open_solenoid(char *splitCmd[MAX_PARAMS], int countOfParams, char ret[TX_BUFFER_SIZE]){
+void openSolenoid(char *splitCmd[MAX_PARAMS], int countOfParams, char ret[TX_BUFFER_SIZE]){
     if(countOfParams != 2){
-        snprintf(ret, TX_BUFFER_SIZE, "E: Incorrect number of parameters (required 2, got %d)", countOfParams);
+        snprintf(ret, TX_BUFFER_SIZE, "ERROR: Incorrect number of parameters (required 2, got %d)", countOfParams);
         return;
     }
     //TODO: errors bitte end_value_procentage
@@ -398,14 +382,15 @@ void open_solenoid(char *splitCmd[MAX_PARAMS], int countOfParams, char ret[TX_BU
         }
     }
     if(selector < 1 || selector > 8){
-        snprintf(ret, TX_BUFFER_SIZE, "E: Invalid parameter 1 (must [1,8], got %d)", selector);
+        snprintf(ret, TX_BUFFER_SIZE, "ERROR: Invalid parameter 1 (must [1,8], got %d)", selector);
         return;
     }
     snprintf(ret, TX_BUFFER_SIZE, "Opened valve %d", selector);
 }
-void close_solenoid(char *splitCmd[MAX_PARAMS], int countOfParams, char ret[TX_BUFFER_SIZE]){
+
+void closeSolenoid(char *splitCmd[MAX_PARAMS], int countOfParams, char ret[TX_BUFFER_SIZE]){
     if(countOfParams != 1){
-        snprintf(ret, TX_BUFFER_SIZE, "E: Incorrect number of parameters (required 1, got %d)", countOfParams);
+        snprintf(ret, TX_BUFFER_SIZE, "ERROR: Incorrect number of parameters (required 1, got %d)", countOfParams);
         return;
     }
     
@@ -418,10 +403,49 @@ void close_solenoid(char *splitCmd[MAX_PARAMS], int countOfParams, char ret[TX_B
         }
     }
     if(selector < 1 || selector > 8){
-        snprintf(ret, TX_BUFFER_SIZE, "E: Invalid parameter 1 (must [1,8], got %d)", selector);
+        snprintf(ret, TX_BUFFER_SIZE, "ERROR: Invalid parameter 1 (must [1,8], got %d)", selector);
         return;
     }
     snprintf(ret, TX_BUFFER_SIZE, "Closed valve %d", selector);
+}
+
+void isOpenSolenoid(char *splitCmd[MAX_PARAMS], int countOfParams, char ret[TX_BUFFER_SIZE]){
+    if(countOfParams != 1){
+        snprintf(ret, TX_BUFFER_SIZE, "ERROR: Incorrect number of parameters (required 1, got %d)", countOfParams);
+        return;
+    }
+    
+    uint16_t selector = atoi(splitCmd[1]);
+    uint16_t status = 0;
+
+    for(int i = 0; i < 8; i++){
+        if(selector == i+1){
+            status = *TIMs[i];
+        }
+    }
+    if(selector < 1 || selector > 8){
+        snprintf(ret, TX_BUFFER_SIZE, "ERROR: Invalid parameter 1 (must [1,8], got %d)", selector);
+        return;
+    }
+    snprintf(ret, TX_BUFFER_SIZE, "%s", status != 0 ? "true" : "false");
+}
+
+int readPirani(float readings[4]){
+    readings[0] = getVoltage(2)*4;  // Vsns1
+    readings[1] = getVoltage(4)*4;  // Vsns2
+    readings[2] = readResistance(getVoltage(3));    // id1 in kOhm
+    readings[3] = readResistance(getVoltage(5));    // id2 in kOhm
+    return 0;
+}
+
+float readResistance(float voltage){
+    const float Vp = 3.3f;  // pullup voltage
+    const float Rr = 10.f; // reference resisstor in kOhm
+    const float Rp = 1.f;  // protection resistor in kOhm
+    float resistance;
+
+    resistance = Rr*voltage / (Vp-voltage) - Rp;
+    return resistance;
 }
 
 void transmitMessage(void){
