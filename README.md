@@ -9,6 +9,8 @@ cmake -S . -B build/mfc -DBOARD=mfc -DCMAKE_TOOLCHAIN_FILE=boards/mfc/cmake/gcc-
 ## Command to build:
 ```
 cmake --build build/psu
-arm-none-eabi-objcopy -O binary   build/psu/atomathor_psu.elf   build/psu/atomathor_psu.bin
-st-flash write build/psu/atomathor_psu.bin 0x08000000
+```
+## Command to flash:
+```
+cmake --build build/psu --target flash
 ```
