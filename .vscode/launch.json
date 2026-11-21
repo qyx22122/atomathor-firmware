@@ -1,0 +1,47 @@
+{
+  "version": "0.2.0",
+  "configurations": [
+    {
+      "name": "Debug PSU (STM32Cube / ST-Link)",
+      "type": "stlinkgdbtarget",
+      "request": "launch",
+      "cwd": "${workspaceFolder}",
+      "deviceCore": "Cortex-M0+",
+      "runEntry": "main",
+      "interface": "swd",
+      "imagesAndSymbols": [
+        {
+          "imageFileName": "${workspaceFolder}/build/psu/atomathor_psu.elf"
+        }
+      ]
+    },
+    {
+      "name": "Debug solenoid (STM32Cube / ST-Link)",
+      "type": "stlinkgdbtarget",
+      "request": "launch",
+      "cwd": "${workspaceFolder}",
+      "deviceCore": "Cortex-M0+",
+      "runEntry": "main",
+      "interface": "swd",
+      "imagesAndSymbols": [
+        {
+          "imageFileName": "${workspaceFolder}/build/solenoid/atomathor_solenoid.elf"
+        }
+      ]
+    },
+    {
+      "name": "Debug vacuum (STM32Cube / ST-Link)",
+      "type": "stlinkgdbtarget",
+      "request": "launch",
+      "cwd": "${workspaceFolder}",
+      "runEntry": "main",
+      "deviceCore": "Cortex-M0+",
+      "interface": "swd",
+      "imagesAndSymbols": [
+        {
+          "imageFileName": "${workspaceFolder}/build/vacuum/atomathor_vacuum.elf"
+        }
+      ]
+    }
+  ]
+}

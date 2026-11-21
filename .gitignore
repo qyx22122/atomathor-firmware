@@ -1,0 +1,53 @@
+# Build directories
+/build/
+/build-*/
+/cmake-build-*/
+**/build/
+**/cmake-build-*/
+
+# CMake-generated files
+CMakeFiles/
+CMakeCache.txt
+cmake_install.cmake
+compile_commands.json
+CTestTestfile.cmake
+Testing/
+
+# Compiled firmware and intermediate files
+*.elf
+*.hex
+*.bin
+*.map
+*.o
+*.obj
+*.a
+*.d
+*.su
+*.lst
+*.out
+
+# Debugger and coverage output
+*.gcda
+*.gcno
+*.profraw
+*.profdata
+
+# Local CMake configuration
+CMakeUserPresets.json
+
+# Editor and operating-system files
+.DS_Store
+Thumbs.db
+*.swp
+*.swo
+*~
+
+# Logs
+*.log
+
+# Optional: STM32CubeIDE/Eclipse build and workspace metadata
+Debug/
+Release/
+.settings/
+.project
+.cproject
