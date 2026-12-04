@@ -1,6 +1,6 @@
 #include "analogFunctions.h"
 #include "board.h"
-#include "common_main.h"
+#include "commonMain.h"
 #include "stm32g051xx.h"
 #include "stm32g0xx_hal.h"
 #include "supportingFunctions.h"

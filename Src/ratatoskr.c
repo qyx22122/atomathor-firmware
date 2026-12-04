@@ -93,6 +93,3 @@ bool isSeparator(char c, char *separators){
     return false;
 }
 
-void ping(char *splitCmd[MAX_PARAMS], int countOfParams, char ret[TX_BUFFER_SIZE]){
-  strcpy(ret, "pong");
-}

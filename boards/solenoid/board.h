@@ -3,6 +3,7 @@
 
 #define SOLENOID
 #define ADDR "S1"
+#define NAME "Solenoids"
 
 #include "adc.h"
 //#include "crc.h" TODO

@@ -3,6 +3,7 @@
 
 #define VACUUM
 #define ADDR "V1"
+#define NAME "Vacuum"
 
 #include "adc.h"
 //#include "crc.h" TODO

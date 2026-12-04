@@ -33,7 +33,7 @@ add_subdirectory(
 
 # Shared application sources. List them explicitly rather than globbing Src/.
 target_sources(${CMAKE_PROJECT_NAME} PRIVATE
-    "${CMAKE_CURRENT_LIST_DIR}/Src/common_main.c"
+    "${CMAKE_CURRENT_LIST_DIR}/Src/commonMain.c"
     "${CMAKE_CURRENT_LIST_DIR}/Src/analogFunctions.c"
     "${CMAKE_CURRENT_LIST_DIR}/Src/boardCommands.c"
     "${CMAKE_CURRENT_LIST_DIR}/Src/eeprom.c"

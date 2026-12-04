@@ -3,6 +3,7 @@
 
 #define PSU
 #define ADDR "P1"
+#define NAME "Power Supply Unit"
 #define HAS_DAC
 
 #include "adc.h"

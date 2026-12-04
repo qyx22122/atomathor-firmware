@@ -31,4 +31,3 @@ int parseMSG(char* rx_buff, size_t rx_size, char addr[2], uint16_t* msgID, char*
 int composeMSG(char* tx_buff, size_t tx_size, uint16_t msgID, char* msg);
 int splitCommand(char *str, size_t maxParms, char *splitCmd[maxParms], size_t rx_size);
 bool isSeparator(char c, char *separators);
-void ping(char *splitCmd[MAX_PARAMS], int countOfParams, char ret[TX_BUFFER_SIZE]);

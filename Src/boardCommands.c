@@ -3,7 +3,7 @@
 #include "analogFunctions.h"
 #include "supportingFunctions.h"
 #include "ratatoskr.h"
-#include "common_main.h"
+#include "commonMain.h"
 
 #include "stm32g051xx.h"
 #include "stm32g0xx_hal.h"
@@ -38,6 +38,7 @@ uint8_t commandReceived;
 static const Command commands[] = {
     { help, "help"},
     { ping, "ping"},
+    { info, "info"},
     #ifdef PSU
     { setDac, "setDac"},
     { readAdc, "readAdc"},
@@ -55,6 +56,10 @@ static const Command commands[] = {
     { checkPower, "pwr"},
     { readSensors, "sns"},
     { readSensorsRaw, "snsRaw"},
+    #endif
+    #ifdef MFC
+    { setDac, "setDac"},
+    { readAdc, "readAdc"},
     #endif
 };
 
@@ -153,6 +158,15 @@ void help(char *splitCmd[MAX_PARAMS], int countOfParams, char ret[TX_BUFFER_SIZE
     snprintf(ret, TX_BUFFER_SIZE, help_msg);
     return;
 }
+
+void ping(char *splitCmd[MAX_PARAMS], int countOfParams, char ret[TX_BUFFER_SIZE]){
+  strcpy(ret, "pong");
+}
+
+void info(char *splitCmd[MAX_PARAMS], int countOfParams, char ret[TX_BUFFER_SIZE]){
+    snprintf(ret, TX_BUFFER_SIZE, "%s v%s %s %s", NAME, VERSION, __DATE__, __TIME__);
+}
+
 
 void readAdc(char *splitCmd[MAX_PARAMS], int countOfParams, char ret[TX_BUFFER_SIZE]){
     const int decimals = 3;
