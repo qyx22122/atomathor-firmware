@@ -42,6 +42,20 @@
           "imageFileName": "${workspaceFolder}/build/vacuum/atomathor_vacuum.elf"
         }
       ]
+    },
+    {
+      "name": "Debug MFC (STM32Cube / ST-Link)",
+      "type": "stlinkgdbtarget",
+      "request": "launch",
+      "cwd": "${workspaceFolder}",
+      "runEntry": "main",
+      "deviceCore": "Cortex-M0+",
+      "interface": "swd",
+      "imagesAndSymbols": [
+        {
+          "imageFileName": "${workspaceFolder}/build/mfc/atomathor_mfc.elf"
+        }
+      ]
     }
   ]
 }

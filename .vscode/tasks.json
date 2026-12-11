@@ -4,7 +4,7 @@
     {
       "label": "Build and flash: PSU",
       "type": "shell",
-      "command": "cmake --build build/psu && arm-none-eabi-objcopy -O binary build/psu/atomathor_psu.elf build/psu/atomathor_psu.bin && st-flash write build/psu/atomathor_psu.bin 0x08000000",
+      "command": "cmake --build build/psu --target flash",
       "options": {
         "cwd": "${workspaceFolder}"
       },
@@ -13,7 +13,7 @@
     {
       "label": "Build and flash: Solenoid",
       "type": "shell",
-      "command": "cmake --build build/solenoid && arm-none-eabi-objcopy -O binary build/solenoid/atomathor_solenoid.elf build/solenoid/atomathor_solenoid.bin && st-flash write build/solenoid/atomathor_solenoid.bin 0x08000000",
+      "command": "cmake --build build/solenoid --target flash",
       "options": {
         "cwd": "${workspaceFolder}"
       },
@@ -22,7 +22,7 @@
     {
       "label": "Build and flash: Vacuum",
       "type": "shell",
-      "command": "cmake --build build/vacuum && arm-none-eabi-objcopy -O binary build/vacuum/atomathor_vacuum.elf build/vacuum/atomathor_vacuum.bin && st-flash write build/vacuum/atomathor_vacuum.bin 0x08000000",
+      "command": "cmake --build build/vacuum --target flash",
       "options": {
         "cwd": "${workspaceFolder}"
       },

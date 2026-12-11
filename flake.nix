@@ -30,6 +30,7 @@
             shellHook = ''
               echo "STM32 development environment ready"
               echo "Compiler: $(command -v arm-none-eabi-gcc)"
+              unset SOURCE_DATE_EPOCH
             '';
           };
         });

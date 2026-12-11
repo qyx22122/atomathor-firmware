@@ -3,8 +3,8 @@
 
 #include <stdint.h>
 
-#define TX_BUFFER_SIZE 64
-#define RX_BUFFER_SIZE 64
+#define TX_BUFFER_SIZE 128
+#define RX_BUFFER_SIZE 128
 #define MAX_PARAMS 8
 
 
@@ -32,6 +32,9 @@ void setSolenoid(char *splitCmd[MAX_PARAMS], int countOfParams, char ret[TX_BUFF
 void openSolenoid(char *splitCmd[MAX_PARAMS], int countOfParams, char ret[TX_BUFFER_SIZE]);
 void closeSolenoid(char *splitCmd[MAX_PARAMS], int countOfParams, char ret[TX_BUFFER_SIZE]);
 void isOpenSolenoid(char *splitCmd[MAX_PARAMS], int countOfParams, char ret[TX_BUFFER_SIZE]);
+
+void setFlowMFC(char *splitCmd[MAX_PARAMS], int countOfParams, char ret[TX_BUFFER_SIZE]);
+void readFlowMFC(char *splitCmd[MAX_PARAMS], int countOfParams, char ret[TX_BUFFER_SIZE]);
 
 int readPirani(float readings[4]);
 float readResistance(float voltage);

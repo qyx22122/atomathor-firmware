@@ -16,6 +16,7 @@ set(CMAKE_C_STANDARD_REQUIRED ON)
 set(CMAKE_C_EXTENSIONS ON)
 set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
 
+
 if(NOT CMAKE_BUILD_TYPE)
     set(CMAKE_BUILD_TYPE Debug CACHE STRING "Build type" FORCE)
 endif()
@@ -39,7 +40,7 @@ target_sources(${CMAKE_PROJECT_NAME} PRIVATE
     "${CMAKE_CURRENT_LIST_DIR}/Src/eeprom.c"
     "${CMAKE_CURRENT_LIST_DIR}/Src/supportingFunctions.c"
     "${CMAKE_CURRENT_LIST_DIR}/Src/ratatoskr.c"
-	"${CMAKE_CURRENT_LIST_DIR}/Src/crcR.c"
+    "${CMAKE_CURRENT_LIST_DIR}/Src/crcR.c"
     "${BOARD_DIR}/board.c"
 )
 
@@ -53,9 +54,12 @@ target_link_libraries(${CMAKE_PROJECT_NAME}
     stm32cubemx
 )
 
+#string(TIMESTAMP BUILD_DATE "%Y%m%d")
+#target_compile_definitions(${CMAKE_PROJECT_NAME} PRIVATE "BUILD_DATE=\"${BUILD_DATE}\"")
+
 add_custom_target(flash
     COMMAND arm-none-eabi-objcopy -O binary   ${CMAKE_CURRENT_BINARY_DIR}/${CMAKE_PROJECT_NAME}.elf   ${CMAKE_CURRENT_BINARY_DIR}/${CMAKE_PROJECT_NAME}.bin
-	COMMAND st-flash write ${CMAKE_CURRENT_BINARY_DIR}/${CMAKE_PROJECT_NAME}.bin 0x08000000
+    COMMAND st-flash write ${CMAKE_CURRENT_BINARY_DIR}/${CMAKE_PROJECT_NAME}.bin 0x08000000
     DEPENDS ${CMAKE_PROJECT_NAME}
     VERBATIM
 )

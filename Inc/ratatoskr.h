@@ -3,10 +3,10 @@
 #include <stdbool.h>
 
 #ifndef TX_BUFFER_SIZE
-#define TX_BUFFER_SIZE 64
+#define TX_BUFFER_SIZE 128
 #endif
 #ifndef RX_BUFFER_SIZE
-#define RX_BUFFER_SIZE 64
+#define RX_BUFFER_SIZE 128
 #endif
 #ifndef MAX_PARAMS
 #define MAX_PARAMS 8

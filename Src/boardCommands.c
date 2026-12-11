@@ -60,6 +60,8 @@ static const Command commands[] = {
     #ifdef MFC
     { setDac, "setDac"},
     { readAdc, "readAdc"},
+    { setFlowMFC, "setFlow"},
+    { readFlowMFC, "readFlow"},
     #endif
 };
 
@@ -187,11 +189,11 @@ void readAdc(char *splitCmd[MAX_PARAMS], int countOfParams, char ret[TX_BUFFER_S
     // Make sure that channel is valid
     if ((channel-'0') <= 7){
         float Vsns = getVoltage(channel-'0');
-        snprintf(ret, TX_BUFFER_SIZE, "V%i = %i.%0*i V\n", (int)channel-'0', (int)Vsns, decimals, (int)getDecimals(Vsns, decimals));
+        snprintf(ret, TX_BUFFER_SIZE, "V%i = %i.%0*i V", (int)channel-'0', (int)Vsns, decimals, (int)getDecimals(Vsns, decimals));
     }
     else if ((channel == 't') || (channel == 'T')){
         float temperature = getTemperature(ADCmeasurements[6]);
-        snprintf(ret, TX_BUFFER_SIZE, "T = %i.%0*i C\n", (int)temperature, decimals, (int)getDecimals(temperature, decimals));
+        snprintf(ret, TX_BUFFER_SIZE, "T = %i.%0*i C", (int)temperature, decimals, (int)getDecimals(temperature, decimals));
     }
     else{
         snprintf(ret, TX_BUFFER_SIZE, "ERROR: Chennel should be '0'-'7' or 'T' (is '%c')\n", channel);
@@ -388,16 +390,17 @@ void openSolenoid(char *splitCmd[MAX_PARAMS], int countOfParams, char ret[TX_BUF
 
     uint32_t t = 500;
 
+    if(selector < 1 || selector > 8){
+        snprintf(ret, TX_BUFFER_SIZE, "ERROR: Invalid parameter 1 (must [1,8], got %d)", selector);
+        return;
+    }
+
     for(int i = 0; i < 8; i++){
         if(selector == i+1){
             *TIMs[i] = 0xffff;
             OnTimes[i] = HAL_GetTick() + t;
             end_values[i] = end_value;
         }
-    }
-    if(selector < 1 || selector > 8){
-        snprintf(ret, TX_BUFFER_SIZE, "ERROR: Invalid parameter 1 (must [1,8], got %d)", selector);
-        return;
     }
     snprintf(ret, TX_BUFFER_SIZE, "Opened valve %d", selector);
 }
@@ -442,6 +445,79 @@ void isOpenSolenoid(char *splitCmd[MAX_PARAMS], int countOfParams, char ret[TX_B
         return;
     }
     snprintf(ret, TX_BUFFER_SIZE, "%s", status != 0 ? "true" : "false");
+}
+
+// MFC
+#ifdef HAS_DAC
+void setFlowMFC(char *splitCmd[MAX_PARAMS], int countOfParams, char ret[TX_BUFFER_SIZE]){
+    const int decimals = 3;
+    if(countOfParams != 2){
+        snprintf(ret, TX_BUFFER_SIZE, "ERROR: Incorrect number of parameters (required 2, got %d)", countOfParams);
+        return;
+    }
+    
+
+    double value = atof(splitCmd[2]);
+    char selector = atoi(splitCmd[1]);
+    HAL_StatusTypeDef status;
+    int32_t dacValue;
+    uint32_t channel;
+    // TODO: must be tested
+    if(selector == 1){
+        dacValue = value*4095; // Converts 0-1 -> 0-4095r
+        channel = DAC_CHANNEL_1;
+    } else if(selector == 2){
+        dacValue = value*4095; // Converts 0-1 -> 0-4095
+        channel = DAC_CHANNEL_2;
+    } else {
+        snprintf(ret, TX_BUFFER_SIZE, "ERROR: Invalid parameter 1 (must be 1 or 2, got %d)", selector);
+        return;
+    }
+
+    if ((dacValue<0) || (dacValue>=(1<<12))){
+        snprintf(ret, TX_BUFFER_SIZE, "ERROR: Parameter 2 out of range, must be [0,1] (is %i.%0*i)", (int)value, decimals, (int)getDecimals(value, decimals));
+        return;
+    }
+
+    status = HAL_DAC_SetValue(&hdac1, channel, DAC_ALIGN_12B_R, dacValue);
+
+    if (status){
+        snprintf(ret, TX_BUFFER_SIZE, "ERROR: Setting DAC returned an error (0x%x)", status);
+    } else {
+        snprintf(ret, TX_BUFFER_SIZE, "MFC %d set to %i.%0*i", selector, (int)value, decimals, (int)getDecimals(value, decimals));
+    }
+}
+#endif
+
+void readFlowMFC(char *splitCmd[MAX_PARAMS], int countOfParams, char ret[TX_BUFFER_SIZE]){
+    const int decimals = 3;
+
+    if(countOfParams != 1){
+        snprintf(ret, TX_BUFFER_SIZE, "ERROR: Incorrect number of parameters (required 1, got %d)", countOfParams);
+        return;
+    }
+    
+
+    char selector = atoi(splitCmd[1]);
+    float Vsns = 0;
+
+
+    // selector = 1 => channel = 5
+    // selector = 2 => channel = 4
+    // Vsns must be multiplied by 2
+    if (selector == 1){
+        Vsns = getVoltage(5)*2; 
+    }
+    else if (selector == 2){
+        Vsns = getVoltage(4)*2;
+    }
+    else{
+        snprintf(ret, TX_BUFFER_SIZE, "ERROR: Parameter 2 out of range, must be 1 or 2 (is '%c')", selector);
+        return;
+    }
+    //TODO convert to sccm
+    snprintf(ret, TX_BUFFER_SIZE, "%i.%0*i V", (int)Vsns, decimals, (int)getDecimals(Vsns, decimals));
+    
 }
 
 int readPirani(float readings[4]){
