@@ -23,6 +23,7 @@ extern TIM_HandleTypeDef htim1;
 extern TIM_HandleTypeDef htim2;
 extern UART_HandleTypeDef huart1;
 
+extern ADC_ChannelConfTypeDef ADCcfg;
 
 
 
