@@ -16,13 +16,13 @@ int main(void)
 
   board_init();
 
-  HAL_StatusTypeDef status;
-  uint16_t DACvalue = 0;
+  // HAL_StatusTypeDef status;
 
   // EEPROM setup
-  uint8_t eeprom_writeData[32] = {0};
-  uint8_t eeprom_readData[32] = {0};
-  struct eeprom memory = {&hi2c1, 0xA0, 2, 32};
+  // EEPROM curently not used
+  // uint8_t eeprom_writeData[32] = {0};
+  // uint8_t eeprom_readData[32] = {0};
+  // struct eeprom memory = {&hi2c1, 0xA0, 2, 32};
 
   // ADC setup
   setupADCs();
@@ -61,7 +61,7 @@ int main(void)
     //   //ADCcfg.Channel = ADC_CHANNEL_TEMPSENSOR;
     //   //status = HAL_ADC_ConfigChannel(&hadc1, &ADCcfg);  // This function causes problems
     // // To Select channel, set the channel index define in oneHotdecode (or replace the function call and simply specify channel index).
-    // // Position in sequencer can be specified as well, if that is used.
+    // // // Position in sequencer can be specified as well, if that is used.
     // ADC1->CHSELR = (oneHotDecode(ADC_CHANNEL_TEMPSENSOR & 0x3FFFF) & 0xf) << ADC_CHSELR_SQ1_Pos; // decode one hot (mask additional info first), mask in case of an error, bitshift to the appropriate position
     // status = HAL_ADC_Start(&hadc1);
     // status = HAL_ADC_PollForConversion(&hadc1, 1);

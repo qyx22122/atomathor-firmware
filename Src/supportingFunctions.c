@@ -42,6 +42,8 @@ int oneHotDecode(uint32_t code){
         case (1<<0):
             return pos+0;
     }
+    // To remove the warning
+    return ~0x0;
 }
 
 // Tests if oneHotDecode(code) function works. Returns 0 if OK, and -1 on fail
